@@ -1,0 +1,4 @@
+Contract,total_clientes,churn_clientes,churn_rate,pct_del_total_churn
+Month-to-month,3875,1655,42.71,88.55
+One year,1472,166,11.28,8.88
+Two year,1685,48,2.85,2.57

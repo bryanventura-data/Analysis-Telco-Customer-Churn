@@ -1,0 +1,4 @@
+InternetService,total_clientes,churn_clientes,churn_rate,pct_del_total_churn
+Fiber optic,3096,1297,41.89,69.40
+DSL,2416,459,19.00,24.56
+No,1520,113,7.43,6.05

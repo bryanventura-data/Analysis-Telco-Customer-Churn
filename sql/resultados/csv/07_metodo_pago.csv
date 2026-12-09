@@ -1,0 +1,5 @@
+PaymentMethod,total_clientes,churn_clientes,churn_rate,pct_del_total_churn
+Electronic check,2365,1071,45.29,57.30
+Mailed check,1604,308,19.20,16.48
+Bank transfer (automatic),1542,258,16.73,13.80
+Credit card (automatic),1521,232,15.25,12.41
