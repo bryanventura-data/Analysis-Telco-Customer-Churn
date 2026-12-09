@@ -1,75 +1,89 @@
+-- =============================================================
+-- 02. Análisis de abandono de clientes (churn)
+-- Tabla: TelcoCustomerChurn.customers (7,032 clientes)
+--
+-- Definiciones:
+--   churn_rate          = abandonos del segmento / clientes del segmento
+--   pct_del_total_churn = abandonos del segmento / abandonos totales (1,869)
+-- =============================================================
 
-# Verficamos los el largo de los valores de "Yes" y "No" de la columna Churn
-SELECT DISTINCT Churn, LENGTH(Churn), HEX(Churn) FROM customers;
+USE TelcoCustomerChurn;
 
-# Limpieza de caracteres invisibles
-UPDATE customers SET
-	Churn = REPLACE(REPLACE(Churn, '\r', ''), '\n', ''),
-    gender = REPLACE(gender, '\r', ''),
-    Partner = REPLACE(Partner, '\r', ''),
-    Dependents = REPLACE(Dependents, '\r', ''),
-    InternetService = REPLACE(InternetService, '\r', ''),
-    Contract = REPLACE(Contract, '\r', ''),
-    PaymentMethod = REPLACE(PaymentMethod, '\r', '');
-
-# 1. Análisis general
- -- Obtenemos el total de clientes, cantidad de churn y tasa de abandono general
-SELECT 
+-- Q1. Indicadores generales
+-- Esperado: 7,032 clientes · 1,869 abandonos · 26.58%
+SELECT
     COUNT(*) AS total_clientes,
-    SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS clientes_churn,
-    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*),2) AS churn_rate
+    SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS churn_clientes,
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS churn_rate
 FROM customers;
 
 
-# 2. Segmentación por contrato
--- Obtenemos el porcentaje de churn por tipo de contrato
-SELECT 
+-- Q2. Tipo de contrato
+-- Tasa de abandono por contrato y su participación en el abandono total.
+SELECT
     Contract,
+    COUNT(*) AS total_clientes,
     SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS churn_clientes,
-    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / 
-        (SELECT SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) FROM customers), 2) 
-    AS pct_del_total_churn
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS churn_rate,
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 /
+        (SELECT COUNT(*) FROM customers WHERE Churn = 'Yes'), 2) AS pct_del_total_churn
 FROM customers
-GROUP BY Contract;
+GROUP BY Contract
+ORDER BY churn_rate DESC;
 
 
-# 3. Segmentación por Internet
--- Obtenemos el total de clientes, churn y tasa de churn por tipo de servicio de internet
-SELECT 
+-- Q3. Servicio de internet
+SELECT
     InternetService,
     COUNT(*) AS total_clientes,
     SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS churn_clientes,
-    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*),2) AS churn_rate
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS churn_rate,
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 /
+        (SELECT COUNT(*) FROM customers WHERE Churn = 'Yes'), 2) AS pct_del_total_churn
 FROM customers
-GROUP BY InternetService;
+GROUP BY InternetService
+ORDER BY churn_rate DESC;
 
 
-# 4. Pagos mensuales vs churn
- -- Obtenemos el pago mensual promedio de los clientes que abandonaron el contrato y los que no
-SELECT 
+-- Q4. Pago mensual promedio según estado de abandono
+SELECT
     Churn,
-    ROUND(AVG(MonthlyCharges),2) AS promedio_pago
+    ROUND(AVG(MonthlyCharges), 2) AS pago_mensual_promedio
 FROM customers
 GROUP BY Churn;
 
 
-# 5. Tenure vs churn
-  -- Obtenemos el promedio de antiguedad en meses de los clientes que abandonaron el contrato y los que no
-SELECT 
+-- Q5. Antigüedad promedio (meses) según estado de abandono
+SELECT
     Churn,
-    ROUND(AVG(tenure),2) AS promedio_antiguedad
+    ROUND(AVG(tenure), 2) AS antiguedad_promedio_meses
 FROM customers
 GROUP BY Churn;
 
-# 6. Tipo de contrato vs Tipo de servicio internet vs Pago mensual vs Antiguedad
- -- Mayor cantidad de churn en clientes con contratos mensuales, servicio de fibra ótica y promedio de antiguedad de 21.55 meses
-SELECT 
+
+-- Q6. Combinación de contrato y servicio de internet
+-- Ordenado por número de abandonos; incluye la tasa de cada combinación.
+SELECT
     Contract,
     InternetService,
     COUNT(*) AS total_clientes,
     SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS churn_clientes,
-    ROUND(AVG(MonthlyCharges),2) AS "Pago mensual promedio",
-    ROUND(AVG(tenure),2) AS "Antiguedad promedio (meses)"
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS churn_rate,
+    ROUND(AVG(MonthlyCharges), 2) AS pago_mensual_promedio,
+    ROUND(AVG(tenure), 2) AS antiguedad_promedio_meses
 FROM customers
 GROUP BY Contract, InternetService
 ORDER BY churn_clientes DESC;
+
+
+-- Q7. Método de pago
+SELECT
+    PaymentMethod,
+    COUNT(*) AS total_clientes,
+    SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) AS churn_clientes,
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2) AS churn_rate,
+    ROUND(SUM(CASE WHEN Churn = 'Yes' THEN 1 ELSE 0 END) * 100.0 /
+        (SELECT COUNT(*) FROM customers WHERE Churn = 'Yes'), 2) AS pct_del_total_churn
+FROM customers
+GROUP BY PaymentMethod
+ORDER BY churn_rate DESC;
